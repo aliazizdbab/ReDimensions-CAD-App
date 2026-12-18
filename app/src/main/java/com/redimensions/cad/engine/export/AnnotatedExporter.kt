@@ -84,12 +84,15 @@ object AnnotatedExporter {
         canvas.translate(-bounds.minX.toFloat(), -bounds.minY.toFloat())
 
         val renderer = CadRenderer()
+        // Scale annotation density proportionally to output image size (~2.4 at 2400px)
+        val exportDensity = (max(outW, outH).toFloat() / 950f).coerceIn(1.5f, 3.5f)
         renderer.drawDocument(
             canvas = canvas,
             doc = doc,
             hiddenLayers = project.hiddenLayers,
             zoomScale = scale.toFloat(),
-            darkTheme = settings.darkTheme
+            darkTheme = settings.darkTheme,
+            density = exportDensity
         )
 
         val calById = project.calibrations.associateBy { it.id }
@@ -105,7 +108,8 @@ object AnnotatedExporter {
             activeCalibration = activeCal,
             settings = settings,
             zoomScale = scale.toFloat(),
-            selectedId = null
+            selectedId = null,
+            density = exportDensity
         )
         canvas.restore()
         return bitmap

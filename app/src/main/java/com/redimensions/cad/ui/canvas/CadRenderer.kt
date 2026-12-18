@@ -78,7 +78,8 @@ class CadRenderer {
         hiddenLayers: Set<String>,
         zoomScale: Float,
         darkTheme: Boolean,
-        drawPdfVectorsOverlay: Boolean = false
+        drawPdfVectorsOverlay: Boolean = false,
+        density: Float = 2.5f
     ) {
         // 1. Raster blueprint/PDF page
         val bmp = doc.rasterBitmap
@@ -90,8 +91,8 @@ class CadRenderer {
         val shouldDrawVectors = doc.vectorEntities.isNotEmpty() &&
             (bmp == null || drawPdfVectorsOverlay)
         if (shouldDrawVectors) {
-            val invZoom = (1f / zoomScale.coerceAtLeast(0.02f))
-            vectorPaint.strokeWidth = (1.6f * invZoom).coerceIn(0.05f, 8f)
+            val dpToWorld = density / zoomScale.coerceAtLeast(1e-6f)
+            vectorPaint.strokeWidth = (1.3f * dpToWorld)
             val fallbackColor = if (darkTheme) 0xFFE2E8F0.toInt() else 0xFF0F172A.toInt()
 
             for (entity in doc.vectorEntities) {
@@ -145,7 +146,7 @@ class CadRenderer {
                         )
                     }
                     is VectorEntity.Point -> {
-                        val s = 4f * invZoom
+                        val s = 3.5f * dpToWorld
                         val px = entity.position.x.toFloat()
                         val py = entity.position.y.toFloat()
                         canvas.drawLine(px - s, py, px + s, py, vectorPaint)
@@ -164,9 +165,11 @@ class CadRenderer {
         settings: AppSettings,
         zoomScale: Float,
         selectedId: String?,
-        canvasRotationDeg: Float = 0f
+        canvasRotationDeg: Float = 0f,
+        density: Float = 2.5f
     ) {
-        val invZoom = 1f / zoomScale.coerceAtLeast(0.02f)
+        val dpToWorld = (density * settings.annotationScale.coerceIn(0.6f, 3.0f)) /
+            zoomScale.coerceAtLeast(1e-6f)
         for (item in measurements) {
             val cal = calibrations[item.calibrationProfileId] ?: activeCalibration
             val isSelected = item.id == selectedId
@@ -175,7 +178,7 @@ class CadRenderer {
                 item = item,
                 cal = cal,
                 settings = settings,
-                invZoom = invZoom,
+                invZoom = dpToWorld,
                 isSelected = isSelected,
                 canvasRotationDeg = canvasRotationDeg
             )
@@ -190,15 +193,17 @@ class CadRenderer {
         cal: CalibrationProfile,
         settings: AppSettings,
         zoomScale: Float,
-        canvasRotationDeg: Float = 0f
+        canvasRotationDeg: Float = 0f,
+        density: Float = 2.5f
     ) {
         if (draftPoints.isEmpty()) return
-        val invZoom = 1f / zoomScale.coerceAtLeast(0.02f)
+        val dpToWorld = (density * settings.annotationScale.coerceIn(0.6f, 3.0f)) /
+            zoomScale.coerceAtLeast(1e-6f)
         val previewPts = if (hoverPoint != null) draftPoints + hoverPoint else draftPoints
 
         if (tool == MeasurementTool.CALIBRATE_2PT) {
             measurePaint.color = 0xFFF59E0B.toInt()
-            measurePaint.strokeWidth = 3f * invZoom
+            measurePaint.strokeWidth = 2.8f * dpToWorld
             if (previewPts.size >= 2) {
                 canvas.drawLine(
                     previewPts[0].x.toFloat(), previewPts[0].y.toFloat(),
@@ -207,7 +212,7 @@ class CadRenderer {
                 )
             }
             for (pt in previewPts) {
-                drawHandle(canvas, pt, invZoom, 0xFFF59E0B.toInt(), true)
+                drawHandle(canvas, pt, dpToWorld, 0xFFF59E0B.toInt(), true)
             }
             return
         }
@@ -224,7 +229,7 @@ class CadRenderer {
             item = draftItem,
             cal = cal,
             settings = settings,
-            invZoom = invZoom,
+            invZoom = dpToWorld,
             isSelected = true,
             canvasRotationDeg = canvasRotationDeg
         )
@@ -233,13 +238,14 @@ class CadRenderer {
     fun drawSnapMarker(
         canvas: Canvas,
         snap: SnapResult,
-        zoomScale: Float
+        zoomScale: Float,
+        density: Float = 2.5f
     ) {
-        val invZoom = 1f / zoomScale.coerceAtLeast(0.02f)
-        val s = 10f * invZoom
+        val invZoom = density / zoomScale.coerceAtLeast(1e-6f)
+        val s = 9f * invZoom
         val x = snap.point.x.toFloat()
         val y = snap.point.y.toFloat()
-        snapPaint.strokeWidth = 2.4f * invZoom
+        snapPaint.strokeWidth = 2.2f * invZoom
         snapPaint.color = when (snap.mode) {
             SnapMode.RASTER_SMART -> 0xFFFB923C.toInt()
             SnapMode.INTERSECTION -> 0xFFF43F5E.toInt()
@@ -524,14 +530,14 @@ class CadRenderer {
         if (canvasRotationDeg != 0f) {
             canvas.rotate(-canvasRotationDeg)
         }
-        val textSize = 13.5f * invZoom
+        val textSize = 14f * invZoom
         labelTextPaint.textSize = textSize
         val textW = labelTextPaint.measureText(text)
         val padH = 8f * invZoom
         val padV = 5f * invZoom
         val boxW = textW + padH * 2f
         val boxH = textSize + padV * 2f
-        val offsetY = -16f * invZoom
+        val offsetY = -18f * invZoom
 
         val rect = RectF(
             -boxW * 0.5f,

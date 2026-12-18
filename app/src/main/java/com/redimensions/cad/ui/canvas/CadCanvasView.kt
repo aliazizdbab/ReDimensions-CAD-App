@@ -485,13 +485,15 @@ class CadCanvasView(context: Context) : View(context) {
     }
 
     private fun renderScene(canvas: Canvas, doc: LoadedDocument, effectiveScale: Float) {
+        val density = resources.displayMetrics.density
         renderer.drawDocument(
             canvas = canvas,
             doc = doc,
             hiddenLayers = hiddenLayers,
             zoomScale = effectiveScale,
             darkTheme = settings.darkTheme,
-            drawPdfVectorsOverlay = showPdfVectorOverlay
+            drawPdfVectorsOverlay = showPdfVectorOverlay,
+            density = density
         )
         renderer.drawMeasurements(
             canvas = canvas,
@@ -501,7 +503,8 @@ class CadCanvasView(context: Context) : View(context) {
             settings = settings,
             zoomScale = effectiveScale,
             selectedId = selectedMeasurementId,
-            canvasRotationDeg = camRotationDeg
+            canvasRotationDeg = camRotationDeg,
+            density = density
         )
         if (draftPoints.isNotEmpty()) {
             renderer.drawDraftPreview(
@@ -512,11 +515,12 @@ class CadCanvasView(context: Context) : View(context) {
                 cal = activeCalibration,
                 settings = settings,
                 zoomScale = effectiveScale,
-                canvasRotationDeg = camRotationDeg
+                canvasRotationDeg = camRotationDeg,
+                density = density
             )
         }
         liveSnap?.let {
-            renderer.drawSnapMarker(canvas, it, effectiveScale)
+            renderer.drawSnapMarker(canvas, it, effectiveScale, density = density)
         }
     }
 

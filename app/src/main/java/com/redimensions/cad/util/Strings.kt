@@ -82,6 +82,9 @@ class AppStrings(val lang: AppLanguage) {
     val decimalPrecision get() = t("دقة الكسور العشرية", "Decimal Precision")
     val imperialFormatLabel get() = t("تنسيق الوحدات الإمبراطورية", "Imperial Format")
     val snapRadiusLabel get() = t("نصف قطر الالتقاط (Snap Radius)", "Snap Radius")
+    val annotationScaleLabel get() = t("حجم نصوص وخطوط القياسات", "Dimension Text & Line Size")
+    val measurementsList get() = t("قائمة القياسات", "Measurements List")
+    val noMeasurementsYet get() = t("لا توجد قياسات في هذه الصفحة بعد", "No measurements on this page yet")
     val loupeEnableLabel get() = t("العدسة المكبّرة العائمة عند اللمس", "Floating Precision Loupe")
 
     // Auto-Updater (GitHub Releases)

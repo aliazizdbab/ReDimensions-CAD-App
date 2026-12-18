@@ -49,12 +49,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.redimensions.cad.engine.math.GeometryMath
 import com.redimensions.cad.model.AppSettings
 import com.redimensions.cad.model.CadLayer
 import com.redimensions.cad.model.CalibrationProfile
 import com.redimensions.cad.model.MeasurementItem
+import com.redimensions.cad.model.MeasurementType
 import com.redimensions.cad.model.MeasurementUnit
 import com.redimensions.cad.model.SnapMode
+import com.redimensions.cad.model.UnitFormatter
 import com.redimensions.cad.util.AppStrings
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -433,6 +436,85 @@ fun ExportDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(title, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(strings.close) }
+        }
+    )
+}
+
+@Composable
+fun MeasurementsListDialog(
+    strings: AppStrings,
+    measurements: List<MeasurementItem>,
+    calibrations: Map<String, CalibrationProfile>,
+    activeCalibration: CalibrationProfile,
+    settings: AppSettings,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${strings.measurementsList} (${measurements.size})") },
+        text = {
+            if (measurements.isEmpty()) {
+                Text(strings.noMeasurementsYet, style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    measurements.forEachIndexed { idx, item ->
+                        val cal = calibrations[item.calibrationProfileId] ?: activeCalibration
+                        val eval = GeometryMath.evaluate(item, cal)
+                        val unit = settings.displayUnit
+                        val valueText = when {
+                            eval.isAngle -> UnitFormatter.formatAngle(eval.primaryValueMmOrDeg, 1)
+                            eval.isArea -> UnitFormatter.formatArea(eval.primaryValueMmOrDeg, unit, settings.decimalPlaces)
+                            item.type == MeasurementType.CIRCLE_VECTOR || item.type == MeasurementType.CIRCLE_3PT -> {
+                                val r = UnitFormatter.formatLength(eval.primaryValueMmOrDeg, unit, settings.decimalPlaces, settings.imperialFormat)
+                                val d = UnitFormatter.formatLength(eval.secondaryValueMm ?: 0.0, unit, settings.decimalPlaces, settings.imperialFormat)
+                                "R $r | Ø $d"
+                            }
+                            else -> UnitFormatter.formatLength(eval.primaryValueMmOrDeg, unit, settings.decimalPlaces, settings.imperialFormat)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSelect(item.id)
+                                    onDismiss()
+                                }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(item.colorArgb))
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.label.ifBlank { "#${idx + 1} • ${item.type.name}" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = valueText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        HorizontalDivider()
                     }
                 }
             }

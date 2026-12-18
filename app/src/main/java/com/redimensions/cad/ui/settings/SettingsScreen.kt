@@ -184,6 +184,18 @@ fun SettingsScreen(
                 valueRange = 12f..48f
             )
 
+            // Dimension Text & Line Size
+            Text(
+                "${strings.annotationScaleLabel}: ${(settings.annotationScale * 100).toInt()}%",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Slider(
+                value = settings.annotationScale,
+                onValueChange = { v -> settingsStore.update { it.copy(annotationScale = v) } },
+                valueRange = 0.7f..2.5f
+            )
+
             // Floating Loupe
             Row(
                 modifier = Modifier.fillMaxWidth(),

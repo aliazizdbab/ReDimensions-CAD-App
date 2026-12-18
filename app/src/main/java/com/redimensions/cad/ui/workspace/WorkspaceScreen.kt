@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
@@ -99,7 +100,7 @@ fun WorkspaceScreen(
     var showLayerDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var showEditSelectedDialog by remember { mutableStateOf(false) }
-    var showProfilesDialog by remember { mutableStateOf(false) }
+    var showMeasurementsList by remember { mutableStateOf(false) }
 
     val project = state.project
     val activeCal = viewModel.activeCalibration()
@@ -228,6 +229,9 @@ fun WorkspaceScreen(
                         modifier = Modifier.size(34.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = strings.redo, modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = { showMeasurementsList = true }, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = strings.measurementsList, modifier = Modifier.size(20.dp))
                     }
                     IconButton(onClick = { showExportDialog = true }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Default.Share, contentDescription = strings.exportTitle, modifier = Modifier.size(20.dp))
@@ -438,6 +442,22 @@ fun WorkspaceScreen(
                         label = { Text(strings.layers, fontSize = 11.sp) }
                     )
                     AssistChip(
+                        onClick = {
+                            settingsStore.update {
+                                it.copy(annotationScale = (it.annotationScale - 0.15f).coerceAtLeast(0.7f))
+                            }
+                        },
+                        label = { Text("A-", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    )
+                    AssistChip(
+                        onClick = {
+                            settingsStore.update {
+                                it.copy(annotationScale = (it.annotationScale + 0.15f).coerceAtMost(2.5f))
+                            }
+                        },
+                        label = { Text("A+", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    )
+                    AssistChip(
                         onClick = { canvasViewRef?.rotateBy(90f) },
                         leadingIcon = { Icon(Icons.Default.Rotate90DegreesCw, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         label = { Text("90°", fontSize = 11.sp) }
@@ -572,6 +592,21 @@ fun WorkspaceScreen(
             strings = strings,
             onExport = { fmt -> viewModel.exportAndShare(context, fmt) },
             onDismiss = { showExportDialog = false }
+        )
+    }
+
+    if (showMeasurementsList) {
+        MeasurementsListDialog(
+            strings = strings,
+            measurements = pageMeasurements,
+            calibrations = project?.calibrations?.associateBy { it.id }.orEmpty(),
+            activeCalibration = activeCal,
+            settings = settings,
+            onSelect = { id ->
+                viewModel.selectTool(MeasurementTool.SELECT)
+                viewModel.selectMeasurement(id)
+            },
+            onDismiss = { showMeasurementsList = false }
         )
     }
 }

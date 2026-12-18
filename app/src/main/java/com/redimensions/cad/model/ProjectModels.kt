@@ -17,6 +17,7 @@ data class AppSettings(
     val decimalPlaces: Int = 2,
     val imperialFormat: ImperialFormat = ImperialFormat.DECIMAL,
     val snapRadiusDp: Float = 26f,
+    val annotationScale: Float = 1.15f,
     val loupeEnabled: Boolean = true,
     val loupeZoomFactor: Float = 3.5f,
     val orthoEnabled: Boolean = false,
